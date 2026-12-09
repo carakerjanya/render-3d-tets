@@ -1,0 +1,45 @@
+name: render-blender-test
+on:
+  workflow_dispatch:
+    inputs:
+      start_frame:
+        description: 'Frame awal'
+        default: '1'
+      end_frame:
+        description: 'Frame akhir (test dulu 30 = 1 detik)'
+        default: '30'
+      resolution_pct:
+        description: 'Resolusi % (50 = 540x960 test cepat, 100 = 1080x1920)'
+        default: '50'
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blender + EGL (Eevee headless)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender libegl1 libgl1 libglx-mesa0 libglvnd0 mesa-vulkan-drivers ffmpeg
+          blender --version
+
+      - name: Render frames (Eevee, CPU/llvmpipe - tanpa GPU)
+        run: |
+          mkdir -p frames
+          blender -b blender/ac_test.blend -o //frames/f_ -F PNG -s ${{ inputs.start_frame }} -e ${{ inputs.end_frame }} -a
+          ls -lh frames | head -n 20
+
+      - name: Rakit MP4 30fps
+        run: |
+          ffmpeg -y -framerate 30 -i frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart test-render.mp4
+          ls -lh test-render.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render-test-${{ inputs.start_frame }}-${{ inputs.end_frame }}
+          path: |
+            frames/
+            test-render.mp4
+          retention-days: 7
