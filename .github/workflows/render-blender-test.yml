@@ -27,19 +27,19 @@ jobs:
 
       - name: Render frames (Eevee, CPU/llvmpipe - tanpa GPU)
         run: |
-          mkdir -p frames
-          blender -b blender/ac_test.blend -o //frames/f_ -F PNG -s ${{ inputs.start_frame }} -e ${{ inputs.end_frame }} -a
-          ls -lh frames | head -n 20
+          mkdir -p blender/frames
+          blender -b blender/ac_test.blend -o //frames/f_ -F PNG -s ${{ inputs.start_frame }} -e ${{ inputs.end_frame }} --python-expr "import bpy; bpy.context.scene.render.resolution_percentage = ${{ inputs.resolution_pct }}" -a
+          ls -lh blender/frames | head -n 20
 
       - name: Rakit MP4 30fps
         run: |
-          ffmpeg -y -framerate 30 -i frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart test-render.mp4
+          ffmpeg -y -framerate 30 -i blender/frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart test-render.mp4
           ls -lh test-render.mp4
 
       - uses: actions/upload-artifact@v4
         with:
           name: render-test-${{ inputs.start_frame }}-${{ inputs.end_frame }}
           path: |
-            frames/
+            blender/frames/
             test-render.mp4
           retention-days: 7
