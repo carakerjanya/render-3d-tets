@@ -14,6 +14,9 @@ on:
       blend_file:
         description: 'File .blend di repo (mis. blender/ac_test.blend atau blender/karakter_topi_ember.blend)'
         default: 'blender/ac_test.blend'
+      scene_script:
+        description: 'Script Python scene (opsional; bila diisi, .blend dibangun dulu dari script ini)'
+        default: ''
 
 jobs:
   render:
@@ -27,6 +30,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y blender libegl1 libgl1 libglx-mesa0 libglvnd0 mesa-vulkan-drivers ffmpeg
           blender --version
+
+      - name: Bangun .blend dari script scene (bila diminta)
+        if: inputs.scene_script != ''
+        run: |
+          mkdir -p blender
+          ROBLOX_BASE="$PWD/blender" blender -b --python "${{ inputs.scene_script }}"
+          ls -lh blender/*.blend
 
       - name: Render frames (Eevee, CPU/llvmpipe - tanpa GPU)
         run: |
@@ -44,5 +54,6 @@ jobs:
           name: render-test-${{ inputs.start_frame }}-${{ inputs.end_frame }}
           path: |
             blender/frames/
+            blender/*.blend
             test-render.mp4
           retention-days: 7
