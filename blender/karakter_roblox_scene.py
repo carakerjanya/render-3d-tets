@@ -1,7 +1,8 @@
 # Karakter BARU gaya Roblox (blocky) — dibangun lewat kode Blender Python.
 # Animasi 5 detik: lompat, melambai, menoleh/berayun, kaki melangkah.
-# v4: mulut bicara buka-tutup (tanpa suara) — senyum diam di awal/jeda/akhir,
-# mulut oval gelap + lidah membuka berirama bicara di tengah.
+# v5: mulut bicara berbentuk KOTAK (permintaan Niqqi, bukan oval v4) —
+# senyum diam di awal/jeda/akhir, mulut kotak gelap + lidah kotak kecil
+# membuka berirama bicara di tengah, tanpa suara.
 # Render: Eevee, 1080x1920, 30 fps, frame 1..150.
 import bpy, math, os
 from mathutils import Vector
@@ -194,12 +195,15 @@ smile = bpy.data.objects.new("Senyum", cu)
 bpy.context.collection.objects.link(smile)
 smile.data.materials.append(BLACK)
 parent_keep(smile, head)
-# v4 mulut bicara: oval rongga gelap + lidah, diskalakan buka-tutup.
-# Awalnya nyaris tak terlihat (skala ~0); keyframe di bagian animasi.
-mouth_open = sphere("MulutTerbuka", (0, -0.455, 2.36), 1.0, MOUTH,
-                    scale=(0.001, 0.001, 0.001), parent=head)
-tongue = sphere("Lidah", (0, -0.48, 2.305), 1.0, TONGUE,
-                scale=(0.001, 0.001, 0.001), parent=head)
+# v5 mulut bicara KOTAK: kotak rongga gelap + lidah kotak kecil di dasarnya,
+# diskalakan buka-tutup. Bevel sangat kecil agar sudutnya tetap terbaca kotak
+# khas blocky Roblox, bukan oval. Awalnya nyaris tak terlihat (skala ~0).
+mouth_open = box("MulutKotakTerbuka", (0, -0.455, 2.36), (0.32, 0.06, 0.32),
+                 MOUTH, bevel=0.012, parent=head)
+mouth_open.scale = (0.001, 0.001, 0.001)
+tongue = box("LidahKotak", (0, -0.485, 2.25), (0.20, 0.045, 0.09),
+             TONGUE, bevel=0.010, parent=head)
+tongue.scale = (0.001, 0.001, 0.001)
 # pipi v2: pink pekat, lebih besar, lebih menonjol dari muka
 sphere("PipiKiri", (-0.37, -0.455, 2.45), 0.115, PINK,
        scale=(1, 0.28, 0.72), parent=head)
@@ -330,12 +334,16 @@ for f, op in MOUTH_KEYS:
     if op <= 0.0:
         ms = (0.001, 0.001, 0.001)
         ts = (0.001, 0.001, 0.001)
+        tongue_z = 2.36
     else:
-        # oval gelap: lebar ikut membesar, tinggi paling berubah
-        ms = (0.13 * (0.35 + 0.65 * op), 0.030, 0.015 + 0.145 * op)
-        ts = (0.075 * (0.3 + 0.7 * op), 0.018, 0.012 + 0.038 * op)
+        # v5 KOTAK: mulut dasar 0.32x0.32; terbuka penuh = kotak bujur sangkar,
+        # bukaan kecil = persegi panjang pipih. Tinggi paling berubah.
+        ms = (0.55 + 0.45 * op, 1.0, 0.12 + 0.88 * op)
+        ts = (0.55 + 0.45 * op, 1.0, 0.30 + 0.70 * op)
+        # lidah kotak menempel di dasar mulut mengikuti tinggi bukaan
+        tongue_z = 2.36 - (0.32 * ms[2]) / 2.0 + (0.09 * ts[2]) / 2.0 + 0.008
     key(mouth_open, f, scale=ms)
-    key(tongue, f, scale=ts)
+    key(tongue, f, loc=(0, -0.485, tongue_z), scale=ts)
     # senyum menipis/hilang saat mulut terbuka, utuh lagi saat diam
     cu.bevel_depth = max(0.0005, 0.032 * (1.0 - 1.5 * op))
     cu.keyframe_insert("bevel_depth", frame=f)
