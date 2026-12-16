@@ -151,19 +151,29 @@ for pivot, knee, sx, nm in [(legL, kneeL, -0.30, "Kiri"), (legR, kneeR, 0.30, "K
     box(f"Sepatu{nm}", (sx, -0.08, 0.09), (0.50, 0.72, 0.18), BLACK, bevel=0.04, parent=knee)
     box(f"Sole{nm}", (sx, -0.08, 0.015), (0.52, 0.74, 0.05), WHITE, bevel=0.02, parent=knee)
 
-# torso
-torso = empty("TorsoPivot", (0, 0, 1.02), root)
-box("Torso", (0, 0, 1.58), (1.22, 0.62, 1.12), BLUE, bevel=0.06, parent=torso)
+# torso v3 LENTUR: 3 segmen berjenjang (pinggul -> perut -> dada),
+# masing-masing pivot sendiri sehingga badan bisa membungkuk, miring
+# ke samping, twist, dan melengkung (bukan kotak kaku utuh).
+# Segmen sedikit tumpang-tindih agar tidak ada celah saat menekuk.
+torso = empty("PinggulPivot", (0, 0, 1.02), root)          # segmen pinggul
+box("Pinggul", (0, 0, 1.21), (1.22, 0.62, 0.42), BLUE, bevel=0.06, parent=torso)
 box("IkatPinggang", (0, 0, 1.08), (1.24, 0.64, 0.16), BLUE_D, bevel=0.04, parent=torso)
-box("Kerah", (0, -0.05, 2.10), (0.70, 0.52, 0.14), BLUE_D, bevel=0.04, parent=torso)
+waist = empty("PerutPivot", (0, 0, 1.38), torso)           # segmen perut (pinggang)
+box("Perut", (0, 0, 1.54), (1.16, 0.58, 0.38), BLUE, bevel=0.055, parent=waist)
+box("GarisPerut", (0, 0, 1.40), (1.18, 0.60, 0.07), BLUE_D, bevel=0.03, parent=waist)
+chest = empty("DadaPivot", (0, 0, 1.70), waist)            # segmen dada
+box("Dada", (0, 0, 1.93), (1.22, 0.62, 0.52), BLUE, bevel=0.06, parent=chest)
+box("GarisDada", (0, 0, 1.72), (1.24, 0.64, 0.07), BLUE_D, bevel=0.03, parent=chest)
+box("Kerah", (0, -0.05, 2.14), (0.70, 0.52, 0.14), BLUE_D, bevel=0.04, parent=chest)
 # logo dada v2: bintang kuning utuh di atas badge lingkaran putih, tidak tertelan
-cyl("LogoBadge", (0, -0.33, 1.66), 0.27, 0.045, WHITE, vertices=40,
-    rot=(math.radians(90), 0, 0), parent=torso)
-star("LogoBintang", (0, -0.385, 1.66), 0.20, 0.085, 0.055, YELLOW, parent=torso)
+cyl("LogoBadge", (0, -0.33, 1.95), 0.26, 0.045, WHITE, vertices=40,
+    rot=(math.radians(90), 0, 0), parent=chest)
+star("LogoBintang", (0, -0.385, 1.95), 0.19, 0.081, 0.055, YELLOW, parent=chest)
 
 # lengan v2: lengan atas + lengan bawah dengan pivot siku di z=1.54
-armL = empty("BahuKiri", (-0.82, 0, 2.02), torso)   # lengan penonton-kiri
-armR = empty("BahuKanan", (0.82, 0, 2.02), torso)   # lengan melambai
+# v3: bahu menempel ke dada agar mengikuti lengkungan badan
+armL = empty("BahuKiri", (-0.82, 0, 2.02), chest)   # lengan penonton-kiri
+armR = empty("BahuKanan", (0.82, 0, 2.02), chest)   # lengan melambai
 elbowL = empty("SikuKiri", (-0.82, 0, 1.54), armL)
 elbowR = empty("SikuKanan", (0.82, 0, 1.54), armR)
 for pivot, elbow, sx, nm in [(armL, elbowL, -0.82, "Kiri"), (armR, elbowR, 0.82, "Kanan")]:
@@ -171,8 +181,8 @@ for pivot, elbow, sx, nm in [(armL, elbowL, -0.82, "Kiri"), (armR, elbowR, 0.82,
     box(f"LenganBaju{nm}", (sx, 0, 1.94), (0.44, 0.52, 0.24), BLUE, bevel=0.05, parent=pivot)
     box(f"LenganBawah{nm}", (sx, 0, 1.29), (0.38, 0.46, 0.52), SKIN, bevel=0.055, parent=elbow)
 
-# kepala: pivot di leher
-head = empty("LeherPivot", (0, 0, 2.14), torso)
+# kepala: pivot di leher (v3: mengikuti dada yang lentur)
+head = empty("LeherPivot", (0, 0, 2.14), chest)
 box("Kepala", (0, 0, 2.62), (0.98, 0.88, 0.88), SKIN, bevel=0.11, parent=head)
 # wajah di sisi -Y (menghadap kamera)
 sphere("MataKiri", (-0.22, -0.45, 2.72), 0.085, BLACK, scale=(1, 0.35, 1.55), parent=head)
@@ -282,12 +292,32 @@ for f, kl, kr in [(1,4,4),(25,10,38),(42,26,26),(50,38,10),(58,30,30),
                   (125,14,28),(150,4,4)]:
     key(kneeL, f, rot_deg=(kl,0,0))
     key(kneeR, f, rot_deg=(kr,0,0))
-# Kepala menoleh + miring ceria
-for f, rz, ry in [(1,0,0),(30,-9,-18),(60,8,16),(90,-9,-16),(120,7,12),(150,0,0)]:
-    key(head, f, rot_deg=(0, ry, rz))
-# Torso ikut bergoyang
-for f, rz in [(1,0),(37,4),(75,-4),(112,4),(150,0)]:
-    key(torso, f, rot_deg=(0,0,rz))
+# Badan LENTUR v3: rotasi berjenjang pinggul/perut/dada (rx, ry, rz) derajat.
+# rx+ = membungkuk ke depan (ke kamera), rx- = melengkung ke belakang,
+# ry+ = miring ke kanan layar, rz = twist/berputar.
+# Jumlah ketiga segmen = lengkungan total badan.
+def key_badan(f, pinggul, perut, dada):
+    key(torso, f, rot_deg=pinggul)
+    key(waist, f, rot_deg=perut)
+    key(chest, f, rot_deg=dada)
+#            frame  pinggul        perut          dada           momen
+key_badan(1,   (0, 2, 0),    (0, 3, 0),    (0, 4, 2))    # miring ringan pembuka
+key_badan(12,  (2, 5, -3),   (3, 7, -5),   (4, 9, -7))   # goyang menari ke kanan (total miring 21)
+key_badan(25,  (10, -2, 3),  (11, -2, 4),  (13, -3, 5))  # jongkok antisipasi: bungkuk total 34
+key_badan(42,  (-5, -2, -4), (-6, -3, -5), (-7, -3, -6)) # puncak lompat: melengkung ke belakang -18 + twist
+key_badan(58,  (11, 3, 2),   (12, 4, 3),   (14, 5, 4))   # mendarat: bungkuk dalam total 37
+key_badan(70,  (2, -6, 5),   (3, -8, 6),   (4, -10, 8))  # rebound menari miring kiri -24 + twist
+key_badan(80,  (9, 2, -3),   (10, 3, -4),  (12, 3, -5))  # jongkok lagi: bungkuk 31
+key_badan(97,  (-6, 3, 4),   (-7, 4, 5),   (-8, 4, 6))   # puncak lompat 2: lengkung belakang -21
+key_badan(113, (11, -3, -2), (12, -4, -3), (14, -5, -4)) # mendarat 2: bungkuk 37 miring kiri
+key_badan(125, (-3, 6, -5),  (-4, 8, -6),  (-4, 9, -8))  # goyang menari kanan + sedikit lengkung belakang
+key_badan(138, (-4, -2, 3),  (-5, -3, 4),  (-6, -3, 5))  # lompat kecil: lengkung belakang -15
+key_badan(150, (0, 0, 0),    (0, 0, 0),    (0, 0, 0))    # kembali tegak
+# Kepala menoleh + miring ceria; rx melawan bungkuk badan agar wajah tetap terlihat
+for f, rx, rz, ry in [(1,-2,0,0),(12,-4,-9,-14),(25,-16,-6,-18),(42,8,8,14),
+                      (58,-18,6,16),(70,-4,9,18),(80,-14,-8,-14),(97,9,-7,-16),
+                      (113,-18,-6,-12),(125,5,-9,14),(138,6,5,8),(150,0,0,0)]:
+    key(head, f, rot_deg=(rx, ry, rz))
 # Kamera dolly halus mendekat lalu mundur sedikit
 cam.keyframe_insert("location", frame=1)
 cam.keyframe_insert("rotation_euler", frame=1)
