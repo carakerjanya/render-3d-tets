@@ -1,5 +1,7 @@
 # Karakter BARU gaya Roblox (blocky) — dibangun lewat kode Blender Python.
 # Animasi 5 detik: lompat, melambai, menoleh/berayun, kaki melangkah.
+# v4: mulut bicara buka-tutup (tanpa suara) — senyum diam di awal/jeda/akhir,
+# mulut oval gelap + lidah membuka berirama bicara di tengah.
 # Render: Eevee, 1080x1920, 30 fps, frame 1..150.
 import bpy, math, os
 from mathutils import Vector
@@ -51,6 +53,8 @@ WALL   = mat("Langit",      (0.10, 0.45, 0.95), 0.95)
 CLOUD  = mat("AwanPutih",   (1.0, 1.0, 1.0), 0.9)
 YELLOW = mat("Bintang",     (1.0, 0.65, 0.0), 0.4, emission=(1.0,0.6,0.0), strength=0.35)
 PINK   = mat("Pipi",        (1.0, 0.18, 0.28), 0.6, emission=(1.0,0.2,0.3), strength=0.15)
+MOUTH  = mat("MulutDalam",  (0.07, 0.008, 0.015), 0.7)   # v4: rongga mulut gelap
+TONGUE = mat("Lidah",       (0.85, 0.13, 0.22), 0.5)     # v4: lidah merah muda
 
 def parent_keep(child, parent):
     bpy.context.view_layer.update()
@@ -190,6 +194,12 @@ smile = bpy.data.objects.new("Senyum", cu)
 bpy.context.collection.objects.link(smile)
 smile.data.materials.append(BLACK)
 parent_keep(smile, head)
+# v4 mulut bicara: oval rongga gelap + lidah, diskalakan buka-tutup.
+# Awalnya nyaris tak terlihat (skala ~0); keyframe di bagian animasi.
+mouth_open = sphere("MulutTerbuka", (0, -0.455, 2.36), 1.0, MOUTH,
+                    scale=(0.001, 0.001, 0.001), parent=head)
+tongue = sphere("Lidah", (0, -0.48, 2.305), 1.0, TONGUE,
+                scale=(0.001, 0.001, 0.001), parent=head)
 # pipi v2: pink pekat, lebih besar, lebih menonjol dari muka
 sphere("PipiKiri", (-0.37, -0.455, 2.45), 0.115, PINK,
        scale=(1, 0.28, 0.72), parent=head)
@@ -300,6 +310,39 @@ cam.keyframe_insert("rotation_euler", frame=80)
 cam.location = (0.0, -7.0, 2.30); look_at(cam, (0, 0, 1.62))
 cam.keyframe_insert("location", frame=150)
 cam.keyframe_insert("rotation_euler", frame=150)
+
+# v4 MULUT BICARA (tanpa suara): openness 0 = senyum diam, 1 = terbuka lebar.
+# Dua "kalimat" dengan jeda senyum di antaranya; bukaan bervariasi lebar/kecil
+# dan tidak beraturan seperti ritme bicara, bukan metronom.
+# Frame 1-14 senyum, 17-69 bicara, 73-84 jeda senyum, 88-128 bicara,
+# 132-150 senyum penutup — supaya Niqqi bisa membandingkan diam vs bicara.
+MOUTH_KEYS = [
+    (1, 0.0), (14, 0.0),
+    (17, 0.85), (21, 0.25), (25, 0.65), (29, 0.10), (33, 1.00),
+    (37, 0.35), (41, 0.70), (45, 0.15), (49, 0.90), (53, 0.30),
+    (57, 0.60), (61, 0.20), (65, 0.50), (69, 0.05), (73, 0.0),
+    (84, 0.0),
+    (88, 0.75), (92, 0.20), (96, 1.00), (100, 0.40), (104, 0.65),
+    (108, 0.10), (112, 0.90), (116, 0.30), (120, 0.55), (124, 0.15),
+    (128, 0.35), (132, 0.0), (150, 0.0),
+]
+for f, op in MOUTH_KEYS:
+    if op <= 0.0:
+        ms = (0.001, 0.001, 0.001)
+        ts = (0.001, 0.001, 0.001)
+    else:
+        # oval gelap: lebar ikut membesar, tinggi paling berubah
+        ms = (0.13 * (0.35 + 0.65 * op), 0.030, 0.015 + 0.145 * op)
+        ts = (0.075 * (0.3 + 0.7 * op), 0.018, 0.012 + 0.038 * op)
+    key(mouth_open, f, scale=ms)
+    key(tongue, f, scale=ts)
+    # senyum menipis/hilang saat mulut terbuka, utuh lagi saat diam
+    cu.bevel_depth = max(0.0005, 0.032 * (1.0 - 1.5 * op))
+    cu.keyframe_insert("bevel_depth", frame=f)
+if cu.animation_data and cu.animation_data.action:
+    for fc in cu.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            kp.handle_left_type = 'AUTO'; kp.handle_right_type = 'AUTO'
 
 # easing halus semua fcurve
 for ob in bpy.data.objects:
