@@ -169,7 +169,7 @@ body_p = empty("KucingBadanPivot", (0, 0, 0.62), root)
 box("KucingBadan", (0, 0.08, 0.66), (0.78, 1.25, 0.72), ORANGE, bevel=0.09, parent=body_p)
 box("KucingPerut", (0, 0.02, 0.38), (0.62, 1.05, 0.30), CREAM, bevel=0.08, parent=body_p)
 for i, yy in enumerate([-0.28, 0.08, 0.44]):
-    box(f"KucingGaris{i}", (0, yy, 1.03), (0.80, 0.16, 0.06), ORANGE_D, bevel=0.02, parent=body_p)
+    box(f"KucingGaris{i}", (0, yy, 1.015), (0.68, 0.15, 0.05), ORANGE_D, bevel=0.02, parent=body_p)
 
 # 4 kaki kotak kecil dgn pivot di pangkal
 legs = {}
@@ -216,9 +216,9 @@ for side in (-1, 1):
         cyl(f"Kumis{side}_{i}", (side * 0.52, -1.22, 0.90 + dz), 0.012, 0.55, WHITE,
             vertices=8, rot=(math.radians(90), 0, math.radians(side * (78 - i * 9))), parent=head)
 # kalung biru + bintang kuning (identitas asisten, sekeluarga logo utama)
-cyl("Kalung", (0, -0.60, 0.66), 0.40, 0.13, BLUE, vertices=28,
+cyl("Kalung", (0, -0.58, 0.72), 0.32, 0.11, BLUE, vertices=28,
     rot=(math.radians(72), 0, 0), parent=body_p)
-star("BintangKalung", (0, -0.94, 0.52), 0.13, 0.055, 0.045, YELLOW, parent=body_p)
+star("BintangKalung", (0, -0.86, 0.56), 0.12, 0.055, 0.045, YELLOW, parent=body_p)
 
 # ---------- cahaya & dunia ----------
 def area(name, loc, rot, energy, size, color=(1,1,1)):
