@@ -1,4 +1,5 @@
 # Karakter BARU gaya Roblox (blocky) — dibangun lewat kode Blender Python.
+# v9: JALAN LEBIH PELAN LAGI dari v8 (14 detik/420 frame, ayunan kaki 24->17, lengan 18->12, bobbing lebih lembut, kamera ikut pelan).
 # v8: JALAN SANTAI — durasi diperpanjang 8 -> 11 detik (330 frame) untuk jalur
 # yang sama, langkah lebih pendek/pelan, ayunan kaki-lengan lebih kecil,
 # bobbing lembut, badan hampir tegak. Ayunan kamera terakhir diperlambat
@@ -9,7 +10,7 @@
 # v6: garis lekukan senyum hitam DIHAPUS (mulut tertutup = kotak pipih lurus,
 # tanpa lekukan), topi cap merah DIHAPUS diganti rambut keribo/afro hitam
 # dari gumpalan bola-bola kecil. Mulut bicara tetap KOTAK seperti v5, tanpa suara.
-# Render: Eevee, 1080x1920, 30 fps, frame 1..330.
+# Render: Eevee, 1080x1920, 30 fps, frame 1..420.
 import bpy, math, os
 from mathutils import Vector
 
@@ -24,7 +25,7 @@ scene.render.resolution_y = 1920
 scene.render.resolution_percentage = 100
 scene.render.fps = 30
 scene.frame_start = 1
-scene.frame_end = 330
+scene.frame_end = 420
 scene.render.image_settings.file_format = 'PNG'
 scene.render.image_settings.color_mode = 'RGB'
 scene.eevee.taa_render_samples = 16  # v2: lebih cepat, kualitas datar tetap bersih
@@ -352,7 +353,7 @@ def key(obj, frame, loc=None, rot_deg=None, scale=None):
     if scale is not None:
         obj.scale = scale; obj.keyframe_insert("scale", frame=frame)
 
-FRAMES = 330
+FRAMES = 420
 def smoothstep(t):
     t = max(0.0, min(1.0, t)); return t * t * (3 - 2 * t)
 def interp_keys(keys, f):
@@ -377,12 +378,12 @@ def interp_keys(keys, f):
 #            + CRANE DOWN ke rendah. Ayunan terakhir ini di v7 hanya ~32 frame
 #            (terasa berputar menyusul); di v8 disebar 85 frame dan sudut
 #            akhirnya dikurangi (beta 28, bukan 15) agar santai.
-CAM_KEYS = [(1, -35, 6.3, 2.1), (55, -35, 6.1, 2.3), (135, 45, 5.5, 3.3),
-            (185, 45, 5.7, 3.1), (245, 118, 6.9, 2.7), (330, 28, 5.8, 1.9)]
+CAM_KEYS = [(1, -35, 6.3, 2.1), (70, -35, 6.1, 2.3), (172, 45, 5.5, 3.3),
+            (235, 45, 5.7, 3.1), (312, 118, 6.9, 2.7), (420, 28, 5.8, 1.9)]
 
 # Mulut kotak bicara sesekali saat berjalan (tanpa suara), dua jendela bicara
 def mouth_open_amount(f):
-    for a, b in [(36, 126), (206, 294)]:
+    for a, b in [(46, 160), (262, 374)]:
         if a <= f <= b:
             env = smoothstep((f - a) / 6) * smoothstep((b - f) / 6)
             v = abs(math.sin(f * 0.52) + 0.45 * math.sin(f * 1.27 + 1.3)) / 1.45
@@ -393,25 +394,25 @@ for f in range(1, FRAMES + 1):
     u = (f - 1) / (FRAMES - 1)
     (px, py), heading = path_at(u)
     dist_travelled = u * PATH_LEN
-    phase = dist_travelled / 1.65 * 2 * math.pi  # v8: langkah lebih pendek, 1 siklus = 2 langkah
+    phase = dist_travelled / 1.38  # v9 langkah lebih pendek * 2 * math.pi  # v8: langkah lebih pendek, 1 siklus = 2 langkah
     # root: posisi di jalur, yaw menghadap arah jalan (wajah model = -Y),
     # bobbing kecil 2x per siklus. Badan PADAT: tanpa squash sama sekali.
     yaw = math.degrees(math.atan2(math.cos(heading), -math.sin(heading)))
-    bob = 0.02 + 0.025 * (0.5 - 0.5 * math.cos(2 * phase))  # v8: bobbing lembut
+    bob = 0.015 + 0.016 * (0.5 - 0.5 * math.cos(2 * phase))  # v8: bobbing lembut
     key(root, f, loc=(px, py, bob), rot_deg=(0, 0, yaw))
     # kaki melangkah bergantian; lutut menekuk saat kaki mengayun ke depan
     sL, sR = math.sin(phase), math.sin(phase + math.pi)
-    key(legL, f, rot_deg=(24 * sL, 0, 0))  # v8: ayunan kaki kecil
-    key(legR, f, rot_deg=(24 * sR, 0, 0))
-    key(kneeL, f, rot_deg=(5 + 22 * max(0.0, -math.cos(phase)), 0, 0))
-    key(kneeR, f, rot_deg=(5 + 22 * max(0.0, math.cos(phase)), 0, 0))
+    key(legL, f, rot_deg=(17 * sL, 0, 0))  # v9: ayunan kaki makin kecil
+    key(legR, f, rot_deg=(17 * sR, 0, 0))
+    key(kneeL, f, rot_deg=(4 + 15 * max(0.0, -math.cos(phase)), 0, 0))
+    key(kneeR, f, rot_deg=(4 + 15 * max(0.0, math.cos(phase)), 0, 0))
     # lengan berayun BERLAWANAN arah kaki sisi yang sama, siku sedikit menekuk
-    key(armL, f, rot_deg=(18 * sR, 9, 0))  # v8: ayunan lengan rileks
-    key(armR, f, rot_deg=(18 * sL, -9, 0))
+    key(armL, f, rot_deg=(12 * sR, 9, 0))  # v9: ayunan lengan makin rileks
+    key(armR, f, rot_deg=(12 * sL, -9, 0))
     key(elbowL, f, rot_deg=(-10 - 6 * max(0.0, sR), 0, 0))
     key(elbowR, f, rot_deg=(-10 - 6 * max(0.0, sL), 0, 0))
     # torso: condong ke depan sedikit, bergoyang + berputar mengikuti langkah
-    key(torso, f, rot_deg=(2.5, 2.5 * math.sin(phase), 3.5 * math.sin(phase)))  # v8: hampir tegak
+    key(torso, f, rot_deg=(1.8, 1.8 * math.sin(phase), 2.5 * math.sin(phase)))  # v8: hampir tegak
     # kepala: stabil menatap arah jalan, goyangan kecil + sesekali menoleh
     key(head, f, rot_deg=(-1.5, 1.5 * math.sin(2 * phase),
                           9 * math.sin(f / FRAMES * 2 * math.pi * 1.5)))
