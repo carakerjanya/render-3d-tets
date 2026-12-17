@@ -1,8 +1,8 @@
 # Karakter BARU gaya Roblox (blocky) — dibangun lewat kode Blender Python.
 # Animasi 5 detik: lompat, melambai, menoleh/berayun, kaki melangkah.
-# v5: mulut bicara berbentuk KOTAK (permintaan Niqqi, bukan oval v4) —
-# senyum diam di awal/jeda/akhir, mulut kotak gelap + lidah kotak kecil
-# membuka berirama bicara di tengah, tanpa suara.
+# v6: garis lekukan senyum hitam DIHAPUS (mulut tertutup = kotak pipih lurus,
+# tanpa lekukan), topi cap merah DIHAPUS diganti rambut keribo/afro hitam
+# dari gumpalan bola-bola kecil. Mulut bicara tetap KOTAK seperti v5, tanpa suara.
 # Render: Eevee, 1080x1920, 30 fps, frame 1..150.
 import bpy, math, os
 from mathutils import Vector
@@ -56,6 +56,7 @@ YELLOW = mat("Bintang",     (1.0, 0.65, 0.0), 0.4, emission=(1.0,0.6,0.0), stren
 PINK   = mat("Pipi",        (1.0, 0.18, 0.28), 0.6, emission=(1.0,0.2,0.3), strength=0.15)
 MOUTH  = mat("MulutDalam",  (0.07, 0.008, 0.015), 0.7)   # v4: rongga mulut gelap
 TONGUE = mat("Lidah",       (0.85, 0.13, 0.22), 0.5)     # v4: lidah merah muda
+HAIR   = mat("RambutKeribo", (0.018, 0.018, 0.022), 0.9)  # v6: hitam pekat, kasar
 
 def parent_keep(child, parent):
     bpy.context.view_layer.update()
@@ -184,17 +185,11 @@ sphere("MataKiri", (-0.22, -0.45, 2.72), 0.085, BLACK, scale=(1, 0.35, 1.55), pa
 sphere("MataKanan", (0.22, -0.45, 2.72), 0.085, BLACK, scale=(1, 0.35, 1.55), parent=head)
 sphere("KilauMataKiri", (-0.19, -0.485, 2.78), 0.028, WHITE, scale=(1, 0.3, 1), parent=head)
 sphere("KilauMataKanan", (0.25, -0.485, 2.78), 0.028, WHITE, scale=(1, 0.3, 1), parent=head)
-# senyum: kurva tabung hitam melengkung
-cu = bpy.data.curves.new("Senyum", 'CURVE')
-cu.dimensions = '3D'; cu.bevel_depth = 0.032; cu.bevel_resolution = 4
-sp = cu.splines.new('BEZIER'); sp.bezier_points.add(2)
-for bp, p in zip(sp.bezier_points,
-                 [(-0.24, -0.46, 2.42), (0.0, -0.49, 2.30), (0.24, -0.46, 2.42)]):
-    bp.co = p; bp.handle_left_type = 'AUTO'; bp.handle_right_type = 'AUTO'
-smile = bpy.data.objects.new("Senyum", cu)
-bpy.context.collection.objects.link(smile)
-smile.data.materials.append(BLACK)
-parent_keep(smile, head)
+# v6: garis lekukan senyum hitam DIHAPUS atas permintaan Niqqi.
+# Mulut tertutup = kotak pipih lurus gelap (penanda mulut rapat),
+# TANPA lekukan melengkung. Mengecil/hilang saat mulut kotak terbuka.
+mouth_closed = box("MulutKotakTertutup", (0, -0.455, 2.36), (0.24, 0.05, 0.045),
+                   MOUTH, bevel=0.008, parent=head)
 # v5 mulut bicara KOTAK: kotak rongga gelap + lidah kotak kecil di dasarnya,
 # diskalakan buka-tutup. Bevel sangat kecil agar sudutnya tetap terbaca kotak
 # khas blocky Roblox, bukan oval. Awalnya nyaris tak terlihat (skala ~0).
@@ -209,17 +204,45 @@ sphere("PipiKiri", (-0.37, -0.455, 2.45), 0.115, PINK,
        scale=(1, 0.28, 0.72), parent=head)
 sphere("PipiKanan", (0.37, -0.455, 2.45), 0.115, PINK,
        scale=(1, 0.28, 0.72), parent=head)
-# topi v2: cap berkubah (dome ellipsoid) + band + brim oval melengkung di depan
-cap = empty("TopiPivot", (0.03, 0.02, 3.02), head)
-sphere("TopiDome", (0.03, 0.03, 3.04), 1.0, RED, scale=(0.53, 0.48, 0.34), parent=cap)
-cyl("TopiBand", (0.03, 0.03, 3.04), 0.52, 0.14, RED_D, vertices=40, parent=cap)
-# band dibuat elips mengikuti kepala kotak
-bpy.context.active_object.scale = (1.0, 0.92, 1.0)
-brim = sphere("BrimTopi", (0.03, -0.62, 3.00), 1.0, RED,
-              scale=(0.46, 0.34, 0.055), parent=cap)
-brim.rotation_euler = (math.radians(-9), 0, 0)
-sphere("KancingTopi", (0.03, 0.03, 3.39), 0.09, WHITE, scale=(1, 1, 0.55), parent=cap)
-cap.rotation_euler = (0, math.radians(4), math.radians(-3))
+# v6: topi cap DIHAPUS, diganti RAMBUT KERIBO HITAM (afro/keriting).
+# Massa dasar ellipsoid hitam menutup celah, lalu ~110 bola kecil hitam
+# mengelompok di permukaan atas/samping kepala = tekstur keriting afro.
+# Tepi depan dijaga di atas mata (mata z=2.72), tidak menutupi wajah.
+hair = empty("RambutKeriboPivot", (0, 0.03, 3.00), head)
+sphere("RambutDasar", (0, 0.03, 3.02), 1.0, HAIR, scale=(0.52, 0.46, 0.35), parent=hair)
+import random
+random.seed(17)
+HC = (0.0, 0.03, 3.00)          # pusat gumpalan rambut
+HR = (0.55, 0.49, 0.39)         # jari-jari ellipsoid rambut
+N_CURLS = 120
+for i in range(N_CURLS):
+    # sebaran fibonacci di belahan atas ellipsoid
+    t = (i + 0.5) / N_CURLS
+    cos_theta = 1.0 - t * 1.55          # theta: 0 (atas) s.d. ~117 derajat
+    cos_theta = max(-0.45, cos_theta)
+    sin_theta = math.sqrt(max(0.0, 1.0 - cos_theta * cos_theta))
+    phi = i * 2.399963                  # sudut emas
+    dx, dy, dz = sin_theta * math.cos(phi), sin_theta * math.sin(phi), cos_theta
+    # depan wajah (-Y): batasi turunnya rambut agar di atas mata
+    if dy < -0.35 and dz < 0.28:
+        dz = 0.28 + random.uniform(0.0, 0.12)
+        s = math.sqrt(max(0.0, 1.0 - dz * dz))
+        n = math.hypot(dx, dy) or 1.0
+        dx, dy = dx / n * s, dy / n * s
+    jitter = random.uniform(0.92, 1.08)
+    px = HC[0] + dx * HR[0] * jitter
+    py = HC[1] + dy * HR[1] * jitter
+    pz = HC[2] + dz * HR[2] * jitter
+    r = random.uniform(0.13, 0.20)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=(px, py, pz),
+                                         segments=14, ring_count=8)
+    curl = bpy.context.active_object
+    curl.name = f"Keribo{i:03d}"
+    curl.scale = (random.uniform(0.85, 1.15), random.uniform(0.85, 1.15),
+                  random.uniform(0.85, 1.15))
+    curl.data.materials.append(HAIR)
+    bpy.ops.object.shade_smooth()
+    parent_keep(curl, hair)
 
 # ---------- cahaya & dunia ----------
 def area(name, loc, rot, energy, size, color=(1,1,1)):
@@ -344,13 +367,10 @@ for f, op in MOUTH_KEYS:
         tongue_z = 2.36 - (0.32 * ms[2]) / 2.0 + (0.09 * ts[2]) / 2.0 + 0.008
     key(mouth_open, f, scale=ms)
     key(tongue, f, loc=(0, -0.485, tongue_z), scale=ts)
-    # senyum menipis/hilang saat mulut terbuka, utuh lagi saat diam
-    cu.bevel_depth = max(0.0005, 0.032 * (1.0 - 1.5 * op))
-    cu.keyframe_insert("bevel_depth", frame=f)
-if cu.animation_data and cu.animation_data.action:
-    for fc in cu.animation_data.action.fcurves:
-        for kp in fc.keyframe_points:
-            kp.handle_left_type = 'AUTO'; kp.handle_right_type = 'AUTO'
+    # v6: mulut tertutup kotak pipih terlihat saat diam, hilang saat terbuka
+    # (pengganti garis lekukan senyum yang dihapus)
+    cs = max(0.001, 1.0 - 2.2 * op)
+    key(mouth_closed, f, scale=(cs, 1.0, cs))
 
 # easing halus semua fcurve
 for ob in bpy.data.objects:
