@@ -1,9 +1,11 @@
 # Karakter BARU gaya Roblox (blocky) — dibangun lewat kode Blender Python.
-# Animasi 5 detik: lompat, melambai, menoleh/berayun, kaki melangkah.
+# v7: karakter BERJALAN melintasi baseplate, berbelok 2x, kamera MENGIKUTI
+# dan berganti sudut setiap belokan (depan-samping -> samping -> belakang-
+# samping -> depan lagi). Durasi 8 detik (240 frame).
 # v6: garis lekukan senyum hitam DIHAPUS (mulut tertutup = kotak pipih lurus,
 # tanpa lekukan), topi cap merah DIHAPUS diganti rambut keribo/afro hitam
 # dari gumpalan bola-bola kecil. Mulut bicara tetap KOTAK seperti v5, tanpa suara.
-# Render: Eevee, 1080x1920, 30 fps, frame 1..150.
+# Render: Eevee, 1080x1920, 30 fps, frame 1..240.
 import bpy, math, os
 from mathutils import Vector
 
@@ -18,7 +20,7 @@ scene.render.resolution_y = 1920
 scene.render.resolution_percentage = 100
 scene.render.fps = 30
 scene.frame_start = 1
-scene.frame_end = 150
+scene.frame_end = 240
 scene.render.image_settings.file_format = 'PNG'
 scene.render.image_settings.color_mode = 'RGB'
 scene.eevee.taa_render_samples = 16  # v2: lebih cepat, kualitas datar tetap bersih
@@ -125,23 +127,84 @@ def star(name, center, r_out, r_in, thickness, material, parent=None):
     if parent: parent_keep(o, parent)
     return o
 
-# ---------- lingkungan: baseplate Roblox + studs + awan kotak ----------
-box("Baseplate", (0, 0.8, -0.11), (9.0, 7.0, 0.22), BASE_G, bevel=0.02)
-for ix in range(-4, 5):
-    for iy in range(-2, 5):
-        if abs(ix) <= 1 and iy in (-1, 0, 1):
-            continue  # area pijakan karakter bersih
-        cyl(f"Stud{ix}_{iy}", (ix*0.95, iy*0.95, 0.035), 0.30, 0.07, BASE_D, vertices=24)
-# dinding langit jauh
-box("DindingLangit", (0, 4.6, 3.0), (14.0, 0.2, 9.0), WALL, bevel=0.0)
-# awan kotak ala Roblox
-for i, (cx, cz, s) in enumerate([(-2.8, 4.6, 1.0), (2.9, 5.2, 1.25), (0.4, 6.0, 0.8)]):
-    box(f"Awan{i}a", (cx, 4.1, cz), (1.7*s, 0.35, 0.55*s), CLOUD, bevel=0.12)
-    box(f"Awan{i}b", (cx+0.45*s, 4.1, cz+0.32*s), (1.0*s, 0.35, 0.55*s), CLOUD, bevel=0.12)
-# blok dekorasi samping
-box("BlokOranye", (-2.45, 1.0, 0.35), (0.7, 0.7, 0.7), ORANGE, bevel=0.05, rot=(0,0,math.radians(18)))
-box("BlokMerah", (2.5, 1.2, 0.30), (0.6, 0.6, 0.6), RED, bevel=0.05, rot=(0,0,math.radians(-14)))
-sphere("BolaBintang", (2.5, 1.2, 0.85), 0.26, YELLOW)
+
+# ---------- jalur jalan v7 (Catmull-Rom lewat titik-titik belok) ----------
+PATH_PTS = [(-3.6, 3.4), (-3.6, 1.2), (-2.9, -0.9), (-0.4, -1.7),
+            (2.0, -1.7), (3.5, -0.6), (3.5, 1.6), (2.9, 3.6)]
+def _catmull(p0, p1, p2, p3, t):
+    return tuple(0.5 * ((2 * p1[i]) + (-p0[i] + p2[i]) * t
+                        + (2 * p0[i] - 5 * p1[i] + 4 * p2[i] - p3[i]) * t * t
+                        + (-p0[i] + 3 * p1[i] - 3 * p2[i] + p3[i]) * t ** 3)
+                 for i in range(2))
+_ext = [PATH_PTS[0]] + PATH_PTS + [PATH_PTS[-1]]
+_dense = []
+for _i in range(len(PATH_PTS) - 1):
+    for _j in range(80):
+        _dense.append(_catmull(_ext[_i], _ext[_i+1], _ext[_i+2], _ext[_i+3], _j / 80))
+_dense.append(PATH_PTS[-1])
+_cum = [0.0]
+for _a, _b in zip(_dense, _dense[1:]):
+    _cum.append(_cum[-1] + math.hypot(_b[0] - _a[0], _b[1] - _a[1]))
+PATH_LEN = _cum[-1]
+def path_at(u):
+    """Posisi + arah hadap (heading rad) pada kemajuan u=0..1, kecepatan tetap."""
+    d = max(0.0, min(1.0, u)) * PATH_LEN
+    lo, hi = 0, len(_cum) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if _cum[mid] < d: lo = mid + 1
+        else: hi = mid
+    k = max(1, lo)
+    seg = _cum[k] - _cum[k-1] or 1.0
+    t = (d - _cum[k-1]) / seg
+    x = _dense[k-1][0] + (_dense[k][0] - _dense[k-1][0]) * t
+    y = _dense[k-1][1] + (_dense[k][1] - _dense[k-1][1]) * t
+    a = _dense[max(0, k-4)]; b = _dense[min(len(_dense)-1, k+3)]
+    return (x, y), math.atan2(b[1] - a[1], b[0] - a[0])
+
+# ---------- lingkungan: baseplate besar + jalur jalan + pohon blok ----------
+box("TanahLuar", (0, 0.9, -0.38), (60.0, 60.0, 0.3), BASE_D, bevel=0.0)
+box("Baseplate", (0, 0.9, -0.11), (12.5, 10.5, 0.22), BASE_G, bevel=0.02)
+_path_samples = [path_at(i / 120)[0] for i in range(121)]
+for ix in range(-5, 6):
+    for iy in range(-4, 6):
+        sx, sy = ix * 1.15, 0.9 + iy * 1.15
+        if any(math.hypot(sx - px, sy - py) < 1.0 for px, py in _path_samples):
+            continue  # jalur jalan bersih dari stud
+        cyl(f"Stud{ix}_{iy}", (sx, sy, 0.035), 0.30, 0.07, BASE_D, vertices=20)
+# ubin jalur jalan mengikuti belokan (penanda visual rute)
+TILE_A = mat("UbinJalurA", (0.92, 0.85, 0.62), 0.8)
+TILE_B = mat("UbinJalurB", (0.95, 0.62, 0.08), 0.8)
+_ntile = int(PATH_LEN / 0.78)
+for i in range(_ntile + 1):
+    (tx, ty), th = path_at(i / _ntile)
+    box(f"Ubin{i}", (tx, ty, 0.0), (0.98, 0.98, 0.05),
+        TILE_A if i % 2 == 0 else TILE_B, bevel=0.03, rot=(0, 0, th))
+# pohon blok ala Roblox di sekeliling (paralaks saat kamera bergerak)
+TRUNK = mat("Batang", (0.30, 0.13, 0.03), 0.85)
+LEAF  = mat("Daun", (0.02, 0.42, 0.06), 0.85)
+LEAF2 = mat("Daun2", (0.05, 0.55, 0.08), 0.85)
+# pohon jauh di latar (radius >9) agar tidak pernah menutupi kamera yang mengorbit
+for i, (tx, ty, ts) in enumerate([(-9.5, -5.0, 1.9), (9.5, -6.0, 2.1),
+                                  (-10.5, 6.0, 1.8), (10.5, 7.0, 2.0),
+                                  (0.5, 11.5, 2.2), (-11.5, 0.5, 1.7),
+                                  (11.5, 1.0, 1.8), (-4.0, -10.5, 1.9)]):
+    cyl(f"Batang{i}", (tx, ty, 0.55 * ts), 0.17 * ts, 1.1 * ts, TRUNK, vertices=12)
+    box(f"Daun{i}a", (tx, ty, 1.55 * ts), (1.25*ts, 1.25*ts, 1.0*ts), LEAF,
+        bevel=0.14, rot=(0, 0, math.radians(12 * i)))
+    box(f"Daun{i}b", (tx + 0.3*ts, ty, 2.15 * ts), (0.85*ts, 0.85*ts, 0.75*ts),
+        LEAF2, bevel=0.12, rot=(0, 0, math.radians(-18 * i)))
+# blok dekorasi warna-warni jauh dari jalur
+box("BlokOranye", (-1.6, 3.9, 0.35), (0.7, 0.7, 0.7), ORANGE, bevel=0.05, rot=(0,0,math.radians(18)))
+box("BlokMerah", (1.4, 0.4, 0.30), (0.6, 0.6, 0.6), RED, bevel=0.05, rot=(0,0,math.radians(-14)))
+sphere("BolaBintang", (1.4, 0.4, 0.85), 0.26, YELLOW)
+box("BlokBiru", (-1.2, -3.6, 0.30), (0.6, 0.6, 0.6), BLUE, bevel=0.05, rot=(0,0,math.radians(25)))
+# awan kotak mengelilingi langit (terlihat dari sudut kamera mana pun)
+for i, (cx, cy, cz, s_) in enumerate([(-7.5, 6.5, 6.2, 1.1), (6.5, 7.5, 7.0, 1.3),
+                                      (0.5, 9.0, 7.8, 0.9), (-8.5, -5.5, 6.6, 1.2),
+                                      (8.0, -6.0, 7.4, 1.0), (1.0, -9.0, 6.4, 1.25)]):
+    box(f"Awan{i}a", (cx, cy, cz), (1.9*s_, 0.5, 0.6*s_), CLOUD, bevel=0.14)
+    box(f"Awan{i}b", (cx+0.5*s_, cy, cz+0.36*s_), (1.1*s_, 0.5, 0.6*s_), CLOUD, bevel=0.14)
 
 # ---------- karakter ----------
 root = empty("Root", (0, 0, 0))
@@ -255,12 +318,15 @@ def area(name, loc, rot, energy, size, color=(1,1,1)):
 area("Key", (-3.5, -4.5, 5.5), (math.radians(55), 0, math.radians(-35)), 520, 3.5)
 area("Fill", (4.0, -3.0, 3.0), (math.radians(70), 0, math.radians(50)), 260, 2.5,
      color=(1.0, 0.95, 0.85))
+# cahaya pengisi dari sisi berlawanan: kamera mengorbit, wajah tidak boleh gelap
+area("FillBelakang", (3.5, 6.5, 5.0), (math.radians(55), 0, math.radians(150)), 480, 4.0)
+area("FillSamping", (7.0, -1.0, 4.0), (math.radians(65), 0, math.radians(95)), 320, 3.0)
 sun_d = bpy.data.lights.new("Sun", 'SUN'); sun_d.energy = 1.35; sun_d.angle = 0.35
 sun = bpy.data.objects.new("Sun", sun_d); bpy.context.collection.objects.link(sun)
 sun.rotation_euler = (math.radians(48), 0, math.radians(-30))
 world = bpy.data.worlds.new("World"); world.use_nodes = True
-world.node_tree.nodes["Background"].inputs[0].default_value = (0.10, 0.45, 0.95, 1.0)
-world.node_tree.nodes["Background"].inputs[1].default_value = 0.18
+world.node_tree.nodes["Background"].inputs[0].default_value = (0.22, 0.55, 1.0, 1.0)
+world.node_tree.nodes["Background"].inputs[1].default_value = 0.5
 scene.world = world
 
 # ---------- kamera ----------
@@ -272,7 +338,7 @@ def look_at(obj, target):
     obj.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
 look_at(cam, (0, 0, 1.62))
 
-# ---------- animasi ----------
+# ---------- animasi v7: BERJALAN + kamera mengikuti belokan ----------
 def key(obj, frame, loc=None, rot_deg=None, scale=None):
     if loc is not None:
         obj.location = loc; obj.keyframe_insert("location", frame=frame)
@@ -282,102 +348,92 @@ def key(obj, frame, loc=None, rot_deg=None, scale=None):
     if scale is not None:
         obj.scale = scale; obj.keyframe_insert("scale", frame=frame)
 
-D = math.degrees
-# Root: lompat 2x + berayun menoleh kiri-kanan
-for f, z, yaw in [(1,0,0),(25,0,-14),(42,0.62,-6),(58,0,10),(80,0,18),
-                  (97,0.62,6),(113,0,-10),(135,0.28,0),(150,0,0)]:
-    key(root, f, loc=(0,0,z), rot_deg=(0,0,yaw))
-# v3 PADAT: squash-and-stretch dikurangi drastis (maks ~1,5%).
-# Niqqi mengeluh badan v2 terlihat lentur/lembek seperti karet.
-# Torso kotak tetap utuh & kokoh khas Roblox; hanya sisa sangat tipis
-# agar pendaratan tidak terasa mati, tanpa badan berubah bentuk.
-for f, s in [(1,(1,1,1)),(25,(1.012,1.012,0.985)),(42,(0.99,0.99,1.015)),
-             (58,(1.015,1.015,0.98)),(68,(1,1,1)),(80,(1.012,1.012,0.985)),
-             (97,(0.99,0.99,1.015)),(113,(1.015,1.015,0.98)),(123,(1,1,1)),
-             (135,(1.008,1.008,0.99)),(150,(1,1,1))]:
-    key(root, f, scale=s)
-# Lengan kanan melambai: terangkat ke samping-atas, goyang
-# rotasi Y negatif mengangkat lengan +X ke atas; rotasi Z memberi ayun lambaian
-for f, ry, rz in [(1,-8,0),(20,-150,0),(35,-168,-16),(50,-152,16),
-                  (65,-168,-16),(80,-152,16),(95,-168,-16),(110,-152,10),
-                  (128,-120,0),(150,-8,0)]:
-    key(armR, f, rot_deg=(0, ry, rz))
-# Lengan kiri berayun berlawanan (maju-mundur)
-for f, rx in [(1,0),(25,-32),(50,28),(75,-32),(100,28),(125,-20),(150,0)]:
-    key(armL, f, rot_deg=(rx, 10, 0))
-# Siku kanan v2: lengan bawah ikut bergoyang saat melambai (tekukan alami)
-for f, ry, rx in [(1,0,0),(20,-18,-8),(35,14,-14),(50,-20,-6),(65,14,-14),
-                  (80,-20,-6),(95,14,-14),(110,-14,-8),(128,-6,0),(150,0,0)]:
-    key(elbowR, f, rot_deg=(rx, ry, 0))
-# Siku kiri v2: tekukan maju mengikuti ayunan lengan
-for f, rx in [(1,-6),(25,-38),(50,-10),(75,-38),(100,-10),(125,-26),(150,-6)]:
-    key(elbowL, f, rot_deg=(rx, 0, 0))
-# Kaki melangkah bergantian
-for f, rx in [(1,0),(25,-30),(50,26),(75,-30),(100,26),(125,-16),(150,0)]:
-    key(legL, f, rot_deg=(rx,0,0))
-    key(legR, f, rot_deg=(-rx,0,0))
-# Lutut v2: menekuk ke belakang saat kaki terangkat/mendarat
-for f, kl, kr in [(1,4,4),(25,10,38),(42,26,26),(50,38,10),(58,30,30),
-                  (75,10,38),(97,26,26),(100,38,10),(113,30,30),
-                  (125,14,28),(150,4,4)]:
-    key(kneeL, f, rot_deg=(kl,0,0))
-    key(kneeR, f, rot_deg=(kr,0,0))
-# Kepala menoleh + miring ceria
-for f, rz, ry in [(1,0,0),(30,-9,-18),(60,8,16),(90,-9,-16),(120,7,12),(150,0,0)]:
-    key(head, f, rot_deg=(0, ry, rz))
-# Torso ikut bergoyang
-for f, rz in [(1,0),(37,4),(75,-4),(112,4),(150,0)]:
-    key(torso, f, rot_deg=(0,0,rz))
-# Kamera dolly halus mendekat lalu mundur sedikit
-cam.keyframe_insert("location", frame=1)
-cam.keyframe_insert("rotation_euler", frame=1)
-cam.location = (0.55, -6.4, 2.15); look_at(cam, (0, 0, 1.66))
-cam.keyframe_insert("location", frame=80)
-cam.keyframe_insert("rotation_euler", frame=80)
-cam.location = (0.0, -7.0, 2.30); look_at(cam, (0, 0, 1.62))
-cam.keyframe_insert("location", frame=150)
-cam.keyframe_insert("rotation_euler", frame=150)
+FRAMES = 240
+def smoothstep(t):
+    t = max(0.0, min(1.0, t)); return t * t * (3 - 2 * t)
+def interp_keys(keys, f):
+    """Interpolasi smoothstep antar key (frame, nilai...) -> tuple nilai."""
+    if f <= keys[0][0]: return keys[0][1:]
+    if f >= keys[-1][0]: return keys[-1][1:]
+    for (f0, *v0), (f1, *v1) in zip(keys, keys[1:]):
+        if f0 <= f <= f1:
+            t = smoothstep((f - f0) / (f1 - f0))
+            return tuple(a + (b - a) * t for a, b in zip(v0, v1))
 
-# v4 MULUT BICARA (tanpa suara): openness 0 = senyum diam, 1 = terbuka lebar.
-# Dua "kalimat" dengan jeda senyum di antaranya; bukaan bervariasi lebar/kecil
-# dan tidak beraturan seperti ritme bicara, bukan metronom.
-# Frame 1-14 senyum, 17-69 bicara, 73-84 jeda senyum, 88-128 bicara,
-# 132-150 senyum penutup — supaya Niqqi bisa membandingkan diam vs bicara.
-MOUTH_KEYS = [
-    (1, 0.0), (14, 0.0),
-    (17, 0.85), (21, 0.25), (25, 0.65), (29, 0.10), (33, 1.00),
-    (37, 0.35), (41, 0.70), (45, 0.15), (49, 0.90), (53, 0.30),
-    (57, 0.60), (61, 0.20), (65, 0.50), (69, 0.05), (73, 0.0),
-    (84, 0.0),
-    (88, 0.75), (92, 0.20), (96, 1.00), (100, 0.40), (104, 0.65),
-    (108, 0.10), (112, 0.90), (116, 0.30), (120, 0.55), (124, 0.15),
-    (128, 0.35), (132, 0.0), (150, 0.0),
-]
-for f, op in MOUTH_KEYS:
-    if op <= 0.0:
-        ms = (0.001, 0.001, 0.001)
-        ts = (0.001, 0.001, 0.001)
-        tongue_z = 2.36
+# Kamera mengikuti: beta = sudut kamera relatif arah jalan karakter.
+# beta ~0 = kamera di depan (wajah terlihat), 90 = samping, 180 = belakang.
+# Setiap belokan, beta/jarak/tinggi berubah ke sudut BARU yang berbeda
+# (tidak ada gerakan kamera yang berulang sama persis):
+#   jalan lurus 1 : depan-samping rendah   (beta -35, jarak 6.3, tinggi 2.1)
+#   belok 1       : berayun ke samping tinggi (beta 45, jarak 5.5, tinggi 3.3)
+#   belok 2       : berayun ke belakang-samping lebar (beta 125, 6.9, 2.7)
+#   lurus terakhir: kembali ke depan, lebih dekat & rendah (beta 15, 5.8, 1.85)
+CAM_KEYS = [(1, -35, 6.3, 2.1), (42, -35, 6.1, 2.3), (100, 45, 5.5, 3.3),
+            (138, 45, 5.7, 3.1), (196, 125, 6.9, 2.7), (208, 122, 6.7, 2.5),
+            (240, 15, 5.8, 1.85)]
+
+# Mulut kotak bicara sesekali saat berjalan (tanpa suara), dua jendela bicara
+def mouth_open_amount(f):
+    for a, b in [(26, 92), (150, 214)]:
+        if a <= f <= b:
+            env = smoothstep((f - a) / 6) * smoothstep((b - f) / 6)
+            v = abs(math.sin(f * 0.52) + 0.45 * math.sin(f * 1.27 + 1.3)) / 1.45
+            return env * (0.12 + 0.85 * v)
+    return 0.0
+
+for f in range(1, FRAMES + 1):
+    u = (f - 1) / (FRAMES - 1)
+    (px, py), heading = path_at(u)
+    dist_travelled = u * PATH_LEN
+    phase = dist_travelled / 1.8 * 2 * math.pi  # 1 siklus = 2 langkah
+    # root: posisi di jalur, yaw menghadap arah jalan (wajah model = -Y),
+    # bobbing kecil 2x per siklus. Badan PADAT: tanpa squash sama sekali.
+    yaw = math.degrees(math.atan2(math.cos(heading), -math.sin(heading)))
+    bob = 0.035 + 0.045 * (0.5 - 0.5 * math.cos(2 * phase))
+    key(root, f, loc=(px, py, bob), rot_deg=(0, 0, yaw))
+    # kaki melangkah bergantian; lutut menekuk saat kaki mengayun ke depan
+    sL, sR = math.sin(phase), math.sin(phase + math.pi)
+    key(legL, f, rot_deg=(34 * sL, 0, 0))
+    key(legR, f, rot_deg=(34 * sR, 0, 0))
+    key(kneeL, f, rot_deg=(6 + 34 * max(0.0, -math.cos(phase)), 0, 0))
+    key(kneeR, f, rot_deg=(6 + 34 * max(0.0, math.cos(phase)), 0, 0))
+    # lengan berayun BERLAWANAN arah kaki sisi yang sama, siku sedikit menekuk
+    key(armL, f, rot_deg=(27 * sR, 9, 0))
+    key(armR, f, rot_deg=(27 * sL, -9, 0))
+    key(elbowL, f, rot_deg=(-14 - 10 * max(0.0, sR), 0, 0))
+    key(elbowR, f, rot_deg=(-14 - 10 * max(0.0, sL), 0, 0))
+    # torso: condong ke depan sedikit, bergoyang + berputar mengikuti langkah
+    key(torso, f, rot_deg=(5, 4.5 * math.sin(phase), 6 * math.sin(phase)))
+    # kepala: stabil menatap arah jalan, goyangan kecil + sesekali menoleh
+    key(head, f, rot_deg=(-3, 2.5 * math.sin(2 * phase),
+                          9 * math.sin(f / FRAMES * 2 * math.pi * 1.5)))
+    # mulut kotak
+    op = mouth_open_amount(f)
+    if op <= 0.01:
+        ms = ts = (0.001, 0.001, 0.001); tongue_z = 2.36
     else:
-        # v5 KOTAK: mulut dasar 0.32x0.32; terbuka penuh = kotak bujur sangkar,
-        # bukaan kecil = persegi panjang pipih. Tinggi paling berubah.
         ms = (0.55 + 0.45 * op, 1.0, 0.12 + 0.88 * op)
         ts = (0.55 + 0.45 * op, 1.0, 0.30 + 0.70 * op)
-        # lidah kotak menempel di dasar mulut mengikuti tinggi bukaan
         tongue_z = 2.36 - (0.32 * ms[2]) / 2.0 + (0.09 * ts[2]) / 2.0 + 0.008
     key(mouth_open, f, scale=ms)
     key(tongue, f, loc=(0, -0.485, tongue_z), scale=ts)
-    # v6: mulut tertutup kotak pipih terlihat saat diam, hilang saat terbuka
-    # (pengganti garis lekukan senyum yang dihapus)
     cs = max(0.001, 1.0 - 2.2 * op)
     key(mouth_closed, f, scale=(cs, 1.0, cs))
+    # kamera mengikuti karakter; sudutnya berubah setiap belokan
+    beta, cam_dist, cam_h = interp_keys(CAM_KEYS, f)
+    alpha = heading + math.radians(beta)
+    cam.location = (px + cam_dist * math.cos(alpha),
+                    py + cam_dist * math.sin(alpha), cam_h)
+    look_at(cam, (px, py, 1.58))
+    cam.keyframe_insert("location", frame=f)
+    cam.keyframe_insert("rotation_euler", frame=f)
 
-# easing halus semua fcurve
+# keyframe per frame -> interpolasi linear agar jalur persis seperti dihitung
 for ob in bpy.data.objects:
     if ob.animation_data and ob.animation_data.action:
         for fc in ob.animation_data.action.fcurves:
             for kp in fc.keyframe_points:
-                kp.handle_left_type = 'AUTO'; kp.handle_right_type = 'AUTO'
+                kp.interpolation = 'LINEAR'
 
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BASE, "karakter_roblox.blend"))
 print("SCENE ROBLOX OK — objek:", len(bpy.data.objects))
