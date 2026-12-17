@@ -213,7 +213,7 @@ for sx, nm in [(-0.23, "Kiri"), (0.23, "Kanan")]:
 # kumis: silinder tipis miring keluar
 for side in (-1, 1):
     for i, dz in enumerate([0.06, 0.0, -0.06]):
-        cyl(f"Kumis{side}_{i}", (side * 0.52, -1.22, 0.90 + dz), 0.012, 0.55, WHITE,
+        cyl(f"Kumis{side}_{i}", (side * 0.48, -1.22, 0.90 + dz), 0.012, 0.42, WHITE,
             vertices=8, rot=(math.radians(90), 0, math.radians(side * (78 - i * 9))), parent=head)
 # kalung biru + bintang kuning (identitas asisten, sekeluarga logo utama)
 cyl("Kalung", (0, -0.58, 0.72), 0.32, 0.11, BLUE, vertices=28,
@@ -307,13 +307,13 @@ for f in range(1, FRAMES + 1):
     key(tail3, f, rot_deg=(0, 0, wag * 0.7 * math.sin(f * 0.28 - 1.4)))
     # kamera: tracking depan-samping -> arc ke depan saat berhenti -> arc samping
     if f <= 85:
-        beta, dist, h = -32, 4.6, 1.7
+        beta, dist, h = -32, 5.3, 1.85
     elif f <= 130:
-        t = seg(f, 85, 112); beta, dist, h = -32 + 30 * t, 4.6 - 0.7 * t, 1.7 - 0.25 * t
+        t = seg(f, 85, 112); beta, dist, h = -32 + 30 * t, 5.3 - 0.5 * t, 1.85 - 0.2 * t
     elif f <= 158:
-        beta, dist, h = -2, 3.9, 1.45
+        beta, dist, h = -2, 4.8, 1.65
     else:
-        t = seg(f, 158, 210); beta, dist, h = -2 + 42 * t, 3.9 + 0.8 * t, 1.45 + 0.65 * t
+        t = seg(f, 158, 210); beta, dist, h = -2 + 42 * t, 4.8 + 0.7 * t, 1.65 + 0.6 * t
     heading = math.radians(yaw - 90)  # wajah model -Y
     alpha = heading + math.radians(beta) + math.radians(90)
     # beta 0 = kamera tepat di depan wajah kucing
