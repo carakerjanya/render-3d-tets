@@ -180,16 +180,31 @@ for nm, lx, ly in [("DepanKiri", -0.26, -0.42), ("DepanKanan", 0.26, -0.42),
     box(f"Telapak{nm}", (lx, ly - 0.04, 0.06), (0.27, 0.36, 0.13), CREAM, bevel=0.035, parent=piv)
     legs[nm] = piv
 
-# ekor 3 segmen berantai, melengkung ke atas
-tail1 = empty("Ekor1Pivot", (0, 0.70, 0.80), body_p)
-box("Ekor1", (0, 0.86, 0.92), (0.20, 0.42, 0.20), ORANGE, bevel=0.05, parent=tail1,
-    rot=(math.radians(-28), 0, 0))
-tail2 = empty("Ekor2Pivot", (0, 1.02, 1.08), tail1)
-box("Ekor2", (0, 1.08, 1.30), (0.18, 0.20, 0.46), ORANGE, bevel=0.05, parent=tail2)
-box("EkorGaris", (0, 1.08, 1.38), (0.20, 0.22, 0.12), ORANGE_D, bevel=0.03, parent=tail2)
-tail3 = empty("Ekor3Pivot", (0, 1.08, 1.52), tail2)
-box("EkorUjung", (0, 1.02, 1.68), (0.20, 0.30, 0.34), CREAM, bevel=0.06, parent=tail3,
-    rot=(math.radians(22), 0, 0))
+# ekor 3 segmen berantai, melengkung ke atas — MENYATU UTUH (v2, perbaikan
+# keluhan Niqqi "Ekornya putus"): tiap segmen DIPANJANGKAN sampai tumpang
+# tindih jauh melewati pivot sambungan, plus bola sendi di tiap pivot
+# (berpusat tepat di pivot, jadi tidak bergeser saat ekor bergoyang).
+# Di v1 segmen pertama miring ke arah salah (rot X negatif: ujung belakang
+# turun menjauhi segmen kedua) dan ujung-ujung segmen hanya bertemu di
+# titik pivot, sehingga celah terbuka saat ekor menekuk.
+sphere("EkorPangkal", (0, 0.66, 0.80), 0.17, ORANGE, parent=body_p)
+tail1 = empty("Ekor1Pivot", (0, 0.68, 0.80), body_p)
+# dari dalam badan (0, 0.62, 0.78) naik ke belakang sampai melewati
+# Ekor2Pivot (0, 1.04, 1.12): rot X positif mengangkat ujung +Y ke atas
+box("Ekor1", (0, 0.83, 0.95), (0.22, 0.64, 0.22), ORANGE, bevel=0.05, parent=tail1,
+    rot=(math.radians(39), 0, 0))
+tail2 = empty("Ekor2Pivot", (0, 1.04, 1.12), tail1)
+sphere("EkorSendi2", (0, 1.04, 1.12), 0.15, ORANGE, parent=tail2)
+# segmen tegak memanjang dari z=1.02 (di bawah pivot, menelan ujung
+# Ekor1) sampai z=1.62 (melewati Ekor3Pivot di z=1.54)
+box("Ekor2", (0, 1.06, 1.32), (0.20, 0.22, 0.60), ORANGE, bevel=0.05, parent=tail2)
+box("EkorGaris", (0, 1.06, 1.40), (0.22, 0.24, 0.12), ORANGE_D, bevel=0.03, parent=tail2)
+tail3 = empty("Ekor3Pivot", (0, 1.06, 1.54), tail2)
+sphere("EkorSendi3", (0, 1.06, 1.54), 0.135, CREAM, parent=tail3)
+# ujung krim memanjang turun sampai z~1.42 (menelan puncak Ekor2),
+# miring sedikit ke depan di puncaknya; bukan kubus terpisah lagi
+box("EkorUjung", (0, 1.01, 1.66), (0.20, 0.22, 0.52), CREAM, bevel=0.06, parent=tail3,
+    rot=(math.radians(14), 0, 0))
 
 # kepala kotak besar + telinga segitiga + wajah
 head = empty("KucingLeherPivot", (0, -0.62, 0.78), body_p)
@@ -300,11 +315,13 @@ for f in range(1, FRAMES + 1):
     tilt = 13 * seg(f, 92, 106) * (1 - seg(f, 118, 130))
     key(head, f, rot_deg=(-3 + 2.5 * walk_amp * math.sin(2 * phase), tilt,
                           8 * math.sin(f / FRAMES * 2 * math.pi * 1.2)))
-    # ekor bergoyang selalu, lebih semangat saat berhenti/lompat
-    wag = 16 + 14 * raise_paw
+    # ekor bergoyang selalu, lebih semangat saat berhenti/lompat.
+    # Amplitudo dikurangi dari v1 (16+14) supaya tekukan antar segmen
+    # tidak membuka celah di sambungan; goyangannya tetap jelas terlihat.
+    wag = 11 + 8 * raise_paw
     key(tail1, f, rot_deg=(0, 0, wag * math.sin(f * 0.28)))
-    key(tail2, f, rot_deg=(0, 0, wag * 0.8 * math.sin(f * 0.28 - 0.7)))
-    key(tail3, f, rot_deg=(0, 0, wag * 0.7 * math.sin(f * 0.28 - 1.4)))
+    key(tail2, f, rot_deg=(0, 0, wag * 0.7 * math.sin(f * 0.28 - 0.7)))
+    key(tail3, f, rot_deg=(0, 0, wag * 0.55 * math.sin(f * 0.28 - 1.4)))
     # kamera: tracking depan-samping -> arc ke depan saat berhenti -> arc samping
     if f <= 85:
         beta, dist, h = -32, 5.3, 1.85
