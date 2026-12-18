@@ -51,7 +51,7 @@ LEAF2   = mat("DaunPohon2",   (0.06, 0.60, 0.10), 0.85)
 CLOUD   = mat("Awan",         (1.0, 1.0, 1.0), 0.95)
 SUN_M   = mat("Matahari",     (1.0, 0.72, 0.0), 0.4, emission=(1.0, 0.62, 0.0), strength=1.6)
 MOON_M  = mat("Bulan",        (0.98, 0.94, 0.78), 0.5, emission=(0.95, 0.90, 0.70), strength=0.55)
-MOON_SH = mat("BulanBayang",  (0.015, 0.03, 0.10), 1.0, emission=(0.02, 0.045, 0.13), strength=1.0)
+MOON_SH = mat("BulanBayang",  (0.015, 0.03, 0.10), 1.0, emission=(0.008, 0.02, 0.07), strength=1.0)
 STAR_M  = mat("Bintang",      (1.0, 0.85, 0.25), 0.4, emission=(1.0, 0.80, 0.20), strength=1.4)
 WALL    = mat("DindingRumah", (1.0, 0.82, 0.50), 0.8)
 ROOF    = mat("AtapRumah",    (0.78, 0.10, 0.06), 0.7)
@@ -386,14 +386,14 @@ fill.location = (0, -9, 6); fill.rotation_euler = (math.radians(62), 0, 0)
 # preset: langit, kekuatan langit, energi+warna cahaya, warna awan,
 # posisi matahari, grup yang tampil
 WAKTU = {
- "pagi":  dict(sky=(0.88, 0.76, 0.88), sky_str=0.55, energy=1.7, lcol=(1.0, 0.75, 0.50),
+ "pagi":  dict(sky=(0.95, 0.60, 0.52), sky_str=0.55, energy=1.7, lcol=(1.0, 0.75, 0.50),
                cloud=(1.0, 0.88, 0.85), sun_pos=(-3.3, 8.5, 4.7), sun_r=1.0,
                show=["matahari", "awan"], night=False),
  "siang": dict(sky=(0.20, 0.55, 1.0), sky_str=0.55, energy=2.4, lcol=(1.0, 0.97, 0.90),
                cloud=(1.0, 1.0, 1.0), sun_pos=(3.6, 8.5, 6.9), sun_r=0.9,
                show=["matahari", "awan"], night=False),
- "sore":  dict(sky=(0.97, 0.50, 0.28), sky_str=0.50, energy=1.5, lcol=(1.0, 0.55, 0.28),
-               cloud=(1.0, 0.66, 0.58), sun_pos=(-3.5, 8.5, 3.7), sun_r=1.2,
+ "sore":  dict(sky=(0.88, 0.30, 0.09), sky_str=0.50, energy=1.5, lcol=(1.0, 0.55, 0.28),
+               cloud=(1.0, 0.66, 0.58), sun_pos=(-3.3, 8.5, 4.1), sun_r=1.2,
                show=["matahari", "awan"], night=False),
  "malam": dict(sky=(0.015, 0.03, 0.10), sky_str=0.85, energy=0.55, lcol=(0.55, 0.70, 1.0),
                cloud=(0.30, 0.36, 0.55), sun_pos=(3.6, 8.5, 6.9), sun_r=0.9,
