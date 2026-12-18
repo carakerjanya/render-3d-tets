@@ -469,7 +469,7 @@ for f in range(10, 160, 5):
     wx = -3.1 + 6.2 * t                     # wanita jalan kiri -> kanan
     step = math.sin(t * math.pi * 10)       # 5 langkah santai
     W_ROOT.location = (wx, -0.9, abs(math.cos(t * math.pi * 10)) * 0.05)
-    W_ROOT.rotation_euler = (0, 0, math.radians(90))  # hadap +X
+    W_ROOT.rotation_euler = (0, 0, math.radians(52))  # jalan diagonal, wajah terlihat sebagian
     W_ROOT.keyframe_insert("location", frame=f)
     W_ROOT.keyframe_insert("rotation_euler", frame=f)
     W_LEGS["Kiri"].rotation_euler = (math.radians(17) * step, 0, 0)
@@ -482,7 +482,7 @@ for f in range(10, 160, 5):
     W_HEAD.keyframe_insert("rotation_euler", frame=f)
     hx = wx - 1.55                          # hantu melayang mengikuti di belakang
     H_ROOT.location = (hx, -0.35, 0.95 + 0.22 * math.sin(t * math.pi * 6))
-    H_ROOT.rotation_euler = (0, 0, math.radians(90))
+    H_ROOT.rotation_euler = (0, 0, math.radians(52))
     H_ROOT.keyframe_insert("location", frame=f)
     H_ROOT.keyframe_insert("rotation_euler", frame=f)
     wave = math.radians(24) * math.sin(t * math.pi * 8)
