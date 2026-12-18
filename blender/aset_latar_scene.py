@@ -51,18 +51,18 @@ LEAF2   = mat("DaunPohon2",   (0.06, 0.60, 0.10), 0.85)
 CLOUD   = mat("Awan",         (1.0, 1.0, 1.0), 0.95)
 SUN_M   = mat("Matahari",     (1.0, 0.72, 0.0), 0.4, emission=(1.0, 0.62, 0.0), strength=1.6)
 MOON_M  = mat("Bulan",        (0.98, 0.94, 0.78), 0.5, emission=(0.95, 0.90, 0.70), strength=0.55)
-MOON_SH = mat("BulanBayang",  (0.015, 0.03, 0.10), 1.0)  # ~warna langit malam
+MOON_SH = mat("BulanBayang",  (0.015, 0.03, 0.10), 1.0, emission=(0.02, 0.045, 0.13), strength=1.0)
 STAR_M  = mat("Bintang",      (1.0, 0.85, 0.25), 0.4, emission=(1.0, 0.80, 0.20), strength=1.4)
-WALL    = mat("DindingRumah", (0.98, 0.88, 0.66), 0.8)
+WALL    = mat("DindingRumah", (1.0, 0.82, 0.50), 0.8)
 ROOF    = mat("AtapRumah",    (0.78, 0.10, 0.06), 0.7)
 WOOD    = mat("KayuPintu",    (0.42, 0.20, 0.06), 0.8)
 WHITE   = mat("Putih",        (0.96, 0.96, 0.96), 0.6)
 WIN_DAY = mat("JendelaSiang", (0.25, 0.65, 1.0), 0.25)
 WIN_NIGHT = mat("JendelaMalam", (1.0, 0.72, 0.15), 0.4, emission=(1.0, 0.65, 0.10), strength=1.2)
 STONE   = mat("BatuJalan",    (0.82, 0.78, 0.68), 0.9)
-SKIN    = mat("KulitWanita",  (1.0, 0.80, 0.20), 0.55)   # kuning khas Roblox
+SKIN    = mat("KulitWanita",  (1.0, 0.68, 0.22), 0.55)   # kuning khas Roblox
 HAIR    = mat("RambutWanita", (0.30, 0.12, 0.03), 0.7)
-DRESS   = mat("GaunPink",     (0.95, 0.18, 0.48), 0.6)
+DRESS   = mat("GaunPink",     (0.96, 0.22, 0.42), 0.6)
 DRESS_D = mat("GaunPinkGelap",(0.72, 0.08, 0.34), 0.6)
 BLACK   = mat("Hitam",        (0.01, 0.01, 0.015), 0.45)
 LIPS    = mat("BibirPink",    (0.92, 0.15, 0.35), 0.5)
@@ -175,9 +175,9 @@ def roof_prism(name, center, w, d, h, material, parent=None):
 # ================= PEMBANGUN ASET (bisa dipakai ulang) =================
 def build_awan(name, loc, s=1.0, parent=None):
     x, y, z = loc
-    box(name+"a", (x, y, z), (2.0*s, 0.55, 0.62*s), CLOUD, bevel=0.20*s, parent=parent)
-    box(name+"b", (x+0.55*s, y, z+0.38*s), (1.15*s, 0.55, 0.62*s), CLOUD, bevel=0.20*s, parent=parent)
-    box(name+"c", (x-0.65*s, y, z+0.30*s), (0.95*s, 0.55, 0.55*s), CLOUD, bevel=0.18*s, parent=parent)
+    sphere(name+"a", (x, y, z), 0.62*s, CLOUD, scale=(1.7, 0.55, 0.72), parent=parent)
+    sphere(name+"b", (x+0.55*s, y, z+0.34*s), 0.52*s, CLOUD, scale=(1.25, 0.55, 0.80), parent=parent)
+    sphere(name+"c", (x-0.68*s, y, z+0.26*s), 0.46*s, CLOUD, scale=(1.2, 0.55, 0.78), parent=parent)
 
 def build_matahari(loc=(3.6, 8.5, 6.4), r=0.85):
     root = empty("MatahariRoot", loc)
@@ -222,8 +222,8 @@ def build_rumput(n=110, seed=11):
             continue
         if abs(x) < 2.6 and 1.6 < y < 5.2: # tapak rumah
             continue
-        h = rnd.uniform(0.22, 0.42)
-        cone(f"Rumput{i}", (x, y, h/2), 0.10, 0.01, h,
+        h = rnd.uniform(0.15, 0.30)
+        cone(f"Rumput{i}", (x, y, h/2), 0.14, 0.02, h,
              GRASS_L if i % 3 else GRASS_D, vertices=8)
     for i in range(16):  # bunga kecil
         x = rnd.uniform(-7.0, 7.0); y = rnd.uniform(-4.2, 4.6)
@@ -278,7 +278,7 @@ def build_wanita(loc=(0.0, -1.0, 0.0)):
     star("WanitaBros", (x, y-0.33, z+1.95), 0.15, 0.07, 0.06, STAR_M, parent=body)
     # lengan (pivot di bahu): lengan baju pink + lengan kulit
     arms = {}
-    for side, sx in [("Kiri", -0.62), ("Kanan", 0.62)]:
+    for side, sx in [("Kiri", -0.70), ("Kanan", 0.70)]:
         piv = empty(f"Lengan{side}Pivot", (x+sx, y, z+2.08), parent=body)
         box(f"LenganBaju{side}", (x+sx, y, z+1.92), (0.34, 0.38, 0.42), DRESS, bevel=0.06, parent=piv)
         box(f"Lengan{side}", (x+sx, y, z+1.42), (0.30, 0.34, 0.72), SKIN, bevel=0.05, parent=piv)
@@ -347,10 +347,10 @@ groups["tanah"] = list(CURRENT)
 
 build_group("rumput", build_rumput)
 CURRENT = []
-build_pohon("PohonKiri", (-4.9, 2.6, 0), 1.15)
-build_pohon("PohonKanan", (5.0, 2.2, 0), 1.3)
-build_pohon("PohonKecil", (-6.3, -1.6, 0), 0.8)
-build_pohon("PohonKecil2", (6.5, -2.0, 0), 0.9)
+build_pohon("PohonKiri", (-4.1, 2.4, 0), 1.15)
+build_pohon("PohonKanan", (4.3, 2.0, 0), 1.3)
+build_pohon("PohonKecil", (-5.2, -1.8, 0), 0.8)
+build_pohon("PohonKecil2", (5.4, -2.2, 0), 0.9)
 groups["pohon"] = list(CURRENT)
 build_group("rumah", build_rumah)
 CURRENT = []
@@ -386,14 +386,14 @@ fill.location = (0, -9, 6); fill.rotation_euler = (math.radians(62), 0, 0)
 # preset: langit, kekuatan langit, energi+warna cahaya, warna awan,
 # posisi matahari, grup yang tampil
 WAKTU = {
- "pagi":  dict(sky=(0.98, 0.72, 0.48), sky_str=0.55, energy=1.7, lcol=(1.0, 0.72, 0.45),
-               cloud=(1.0, 0.85, 0.78), sun_pos=(-4.3, 8.5, 4.0), sun_r=1.05,
+ "pagi":  dict(sky=(0.88, 0.76, 0.88), sky_str=0.55, energy=1.7, lcol=(1.0, 0.75, 0.50),
+               cloud=(1.0, 0.88, 0.85), sun_pos=(-3.3, 8.5, 4.7), sun_r=1.0,
                show=["matahari", "awan"], night=False),
  "siang": dict(sky=(0.20, 0.55, 1.0), sky_str=0.55, energy=2.4, lcol=(1.0, 0.97, 0.90),
                cloud=(1.0, 1.0, 1.0), sun_pos=(3.6, 8.5, 6.9), sun_r=0.9,
                show=["matahari", "awan"], night=False),
- "sore":  dict(sky=(0.96, 0.45, 0.22), sky_str=0.50, energy=1.5, lcol=(1.0, 0.55, 0.28),
-               cloud=(1.0, 0.62, 0.55), sun_pos=(-3.9, 8.5, 2.9), sun_r=1.25,
+ "sore":  dict(sky=(0.97, 0.50, 0.28), sky_str=0.50, energy=1.5, lcol=(1.0, 0.55, 0.28),
+               cloud=(1.0, 0.66, 0.58), sun_pos=(-3.5, 8.5, 3.7), sun_r=1.2,
                show=["matahari", "awan"], night=False),
  "malam": dict(sky=(0.015, 0.03, 0.10), sky_str=0.85, energy=0.55, lcol=(0.55, 0.70, 1.0),
                cloud=(0.30, 0.36, 0.55), sun_pos=(3.6, 8.5, 6.9), sun_r=0.9,
@@ -441,13 +441,13 @@ def cam_key(frame, loc, target):
 
 # --- frame contoh 1..7 ---
 shots = [  # (waktu, kamera, target, wanita?, hantu?)
- ("pagi",  (0, -12.5, 4.2), (0, 0.8, 2.4), False, False),
- ("siang", (0, -12.5, 4.2), (0, 0.8, 2.4), False, False),
- ("sore",  (0, -12.5, 4.2), (0, 0.8, 2.4), False, False),
- ("malam", (0, -12.5, 4.2), (0, 0.8, 2.4), False, False),
- ("siang", (3.4, -10.5, 3.4), (0.2, 1.2, 1.9), False, False),  # rumah+rumput+pohon
- ("siang", (0, -9.0, 3.2), (0, -0.2, 1.9), True, False),      # wanita
- ("malam", (0, -9.0, 3.4), (0, -0.2, 1.9), False, True),      # hantu
+ ("pagi",  (0, -11.0, 4.4), (0, 0.8, 2.7), False, False),
+ ("siang", (0, -11.0, 4.4), (0, 0.8, 2.7), False, False),
+ ("sore",  (0, -11.0, 4.4), (0, 0.8, 2.7), False, False),
+ ("malam", (0, -11.0, 4.4), (0, 0.8, 2.7), False, False),
+ ("siang", (2.9, -9.8, 3.6), (0.0, 1.0, 2.0), False, False),  # rumah+rumput+pohon
+ ("siang", (0, -8.4, 3.3), (0, -0.2, 2.0), True, False),      # wanita
+ ("malam", (0, -8.4, 3.5), (0, -0.2, 2.0), False, True),      # hantu
 ]
 for i, (waktu, cloc, tgt, show_w, show_h) in enumerate(shots, start=1):
     apply_waktu(waktu, i)
